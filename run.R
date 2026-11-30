@@ -52,12 +52,6 @@ for (k in c("batch_var", "sample_var", "labels_var")) {
   }
 }
 
-cat(sprintf("LOG: command line args\n----------------------------------\n"))
-for (i in 1:length(args)) {
-  cat(sprintf("  %s: %s\n", names(args)[i], paste(unlist(args[[i]]), collapse = " ")))
-}
-cat(sprintf("----------------------------------\n"))
-
 # api >= 0.8 passes each path as --output id=PATH; 
 # older plans get # <output_dir>/<name><suffix>, as before.
 
@@ -104,7 +98,7 @@ if (args$dataset_name == "sc-mix") {
   # download processed scMixology dataset
   url <- "https://github.com/LuyiTian/sc_mixology/raw/refs/heads/master/data/sincell_with_class_5cl.RData"
   bn <- basename(url)
-  raw_path <- file.path(args$output_dir, bn)
+  raw_path <- file.path(dirname(args$outputs[[1]]), bn)
   if (!file.exists(raw_path)) {
     download.file(url, destfile = raw_path)
   }
@@ -127,11 +121,11 @@ if (args$dataset_name == "sc-mix") {
   gse_id <- "GSE243665"
   getGEOSuppFiles(
     GEO = gse_id,
-    baseDir = args$output_dir
+    baseDir = dirname(args$outputs[[1]])
   )
 
   # collect compressed matrix/feature/barcode files across samples
-  raw_dir <- file.path(args$output_dir, gse_id)
+  raw_dir <- file.path(dirname(args$outputs[[1]]), gse_id)
   files <- list.files(
     raw_dir,
     pattern = "\\.(mtx|tsv)\\.gz$", full.names = TRUE
