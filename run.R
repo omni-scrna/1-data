@@ -37,6 +37,7 @@ cat(sprintf("Full command: %s\n", paste(commandArgs(trailingOnly = FALSE), colla
 
 cat(sprintf("LOG: command line args\n----------------------------------\n"))
 for (i in 1:length(args)) {
+  if(names(args)[i]=="outputs") next
   cat(sprintf("  %s: %s\n", names(args)[i], args[[i]]))
 }
 for (i in 1:length(args$outputs)) {
