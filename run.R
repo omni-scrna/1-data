@@ -17,7 +17,7 @@ suppressPackageStartupMessages({
 # arg parsing
 source("src/common/cli.R")
 p <- arg_parser("DATA module")
-p <- add_base_args(p)               # --output_dir, --name
+p <- add_base_args(p)               # --output_dir, --name  ## DO NOT USE THESE after api 0.8.0
 #p <- add_stage_args(p, "one-data")  # the stage I/O contract (none here, actually)
 # method params — argparser directly (its add_argument requires `help`):
 p <- add_argument(p, "--dataset_name", type = "character", help = "dataset identifier")
@@ -26,8 +26,24 @@ p <- add_argument(p, "--sample_var", type = "character", help = "sample column n
 p <- add_argument(p, "--labels_var", type = "character", help = "cell type labels column name")
 args <- parse_args_outputs(p)              # strips --output id=PATH (api >= 0.8), then argparser
 
+# expecting
+# --output rawdata_h5ad=FOO
+# --output rawdata_clusters_truth=FOO
+# --output rawdata_clusters_truth_num=FOO
+# --output properties_info=FOO
+
 # logging
 cat(sprintf("Full command: %s\n", paste(commandArgs(trailingOnly = FALSE), collapse = " ")))
+
+cat(sprintf("LOG: command line args\n----------------------------------\n"))
+for (i in 1:length(args)) {
+  cat(sprintf("  %s: %s\n", names(args)[i], args[[i]]))
+}
+for (i in 1:length(args$outputs)) {
+  cat(sprintf("[args$outputs] %s: %s\n", names(args$outputs)[i], args$outputs[[i]]))
+}
+cat(sprintf("----------------------------------\n"))
+
 
 # handle null values
 for (k in c("batch_var", "sample_var", "labels_var")) {
@@ -42,12 +58,13 @@ for (i in 1:length(args)) {
 }
 cat(sprintf("----------------------------------\n"))
 
-# api >= 0.8 passes each path as --output id=PATH; older plans get
-# <output_dir>/<name><suffix>, as before.
-h5ad_path <- output_path(args, "rawdata_h5ad", ".h5ad")
-clusters_truth_path <- output_path(args, "rawdata_clusters_truth", ".clusters_truth.tsv")
-num_clusters_truth_path <- output_path(args, "rawdata_clusters_truth_num", ".clusters_truth_num.txt")
-properties_path <- output_path(args, "properties_info", "_properties.yaml")
+# api >= 0.8 passes each path as --output id=PATH; 
+# older plans get # <output_dir>/<name><suffix>, as before.
+
+h5ad_path <- args$outputs[["rawdata_h5ad"]]
+clusters_truth_path <- args$outputs[["rawdata_clusters_truth"]]
+num_clusters_truth_path <- args$outputs[["rawdata_clusters_truth_num"]]
+properties_path <- args$outputs[["properties_info"]]
 
 make_qc_df <- function(
   nFeature_min = NA_real_, nFeature_max = NA_real_,
