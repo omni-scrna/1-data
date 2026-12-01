@@ -17,7 +17,7 @@ suppressPackageStartupMessages({
 # arg parsing, using schema
 library(obkit)
 
-ob <- cli_schema("src/common/schema/one-data.json") |>
+ob <- cli_schema("src/common/schema/_base.json") |>
   cli_params(dataset_name = "character", batch_var    = "character",
              sample_var   = "character", labels_var   = "character") |>
   cli_outputs("rawdata_h5ad", "rawdata_clusters_truth",
