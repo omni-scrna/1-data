@@ -14,38 +14,33 @@ suppressPackageStartupMessages({
   library(scRNAseq)
 })
 
-# arg parsing
-source("src/common/cli.R")
+# arg parsing, using schema
+library(obkit)
+library(argparser)
+SCHEMA_DIR <- "src/common/schema"
+
 p <- arg_parser("DATA module")
-p <- add_base_args(p)               # --output_dir, --name  ## DO NOT USE THESE after api 0.8.0
-#p <- add_stage_args(p, "one-data")  # the stage I/O contract (none here, actually)
+p <- obkit::add_base_args(p)                # --output_dir, --name  ## NOT USED after api 0.8.0
+#p <- add_stage_args(p, "one-data")  # not used for DATA stage
+
 # method params — argparser directly (its add_argument requires `help`):
 p <- add_argument(p, "--dataset_name", type = "character", help = "dataset identifier")
 p <- add_argument(p, "--batch_var", type = "character", help = "batch column name")
 p <- add_argument(p, "--sample_var", type = "character", help = "sample column name")
 p <- add_argument(p, "--labels_var", type = "character", help = "cell type labels column name")
-args <- parse_args_outputs(p)              # strips --output id=PATH (api >= 0.8), then argparser
 
-# expecting
-# --output rawdata_h5ad=FOO
-# --output rawdata_clusters_truth=FOO
-# --output rawdata_clusters_truth_num=FOO
-# --output properties_info=FOO
+# parse --output, expecting in this stage:
+# --output rawdata_h5ad=FOO --output rawdata_clusters_truth=FOO
+# --output rawdata_clusters_truth_num=FOO --output properties_info=FOO
+args <- obkit::parse_args_outputs(p)        # strips --output id=PATH (api >= 0.8)
+
 
 # logging
-cat(sprintf("Full command: %s\n", paste(commandArgs(trailingOnly = FALSE), collapse = " ")))
-
-cat(sprintf("LOG: command line args\n----------------------------------\n"))
-for (i in 1:length(args)) {
-  if(names(args)[i]=="outputs") next
-  cat(sprintf("  %s: %s\n", names(args)[i], args[[i]]))
-}
-for (i in 1:length(args$outputs)) {
-  cat(sprintf("[args$outputs] %s: %s\n", names(args$outputs)[i], args$outputs[[i]]))
-}
-cat(sprintf("----------------------------------\n"))
+obkit::print_cmdline()
+obkit::print_args()
 
 
+obkit::print_message("Handling null values.")
 # handle null values
 for (k in c("batch_var", "sample_var", "labels_var")) {
   if (!is.null(args[[k]]) && tolower(args[[k]]) %in% c("none", "null", "")) {
@@ -93,11 +88,12 @@ add_cl_label <- function(sce, dataset_name) {
   sce
 }
 
-write("loading datasets ..", stderr())
+obkit::print_message("Loading datasets.")
 
 if (args$dataset_name == "sc-mix") {
   # download processed scMixology dataset
-  url <- "https://github.com/LuyiTian/sc_mixology/raw/refs/heads/master/data/sincell_with_class_5cl.RData"
+  #url <- "https://github.com/LuyiTian/sc_mixology/raw/refs/heads/master/data/sincell_with_class_5cl.RData"
+  url <- "https://omnibenchmark.mls.uzh.ch/datasets/sc-mix/sincell_with_class_5cl.RData"
   bn <- basename(url)
   raw_path <- file.path(dirname(args$outputs[[1]]), bn)
   if (!file.exists(raw_path)) {
@@ -314,7 +310,7 @@ if (args$dataset_name == "sc-mix") {
 }
 
 # add Cell Ontology lables (CL_label colData column) where a mapping exists
-write("Mapping cell types to Cell Ontology ...", stderr())
+obkit::print_message("Mapping cell types to Cell Ontology.")
 sce <- add_cl_label(sce, args$dataset_name)
 
 # validate declared variables exist in colData
@@ -329,7 +325,7 @@ for (var_name in c("batch_var", "sample_var", "labels_var")) {
 
 truth_col <- if (!is.null(args$labels_var)) args$labels_var else "clusters.truth"
 
-write("Filtering NA ground truth ...", stderr())
+obkit::print_message("Filtering NA ground truth.")
 
 # filter cells with no ground-truth label in the chosen truth column
 sce <- sce[, !is.na(colData(sce)[[truth_col]])]
@@ -338,9 +334,10 @@ sce <- sce[, !is.na(colData(sce)[[truth_col]])]
 stopifnot("Dataset contains not integer counts" = all(counts(sce) == round(counts(sce))))
 
 # write outputs
-write("writing h5ad ..", stderr())
+obkit::print_message("Writing h5ad.")
 write_h5ad(sce, h5ad_path)
-write("writing clusters df ..", stderr())
+
+obkit::print_message("Writing clusters data.frame.")
 truth_values <- as.character(colData(sce)[[truth_col]])
 cl_values <- colData(sce)$CL_label
 if (is.null(cl_values)) cl_values <- NA_character_
@@ -357,7 +354,7 @@ clusters_truth_num <- length(unique(truth_values))
 write("writing cluster number ..", stderr())
 writeLines(as.character(clusters_truth_num), con = num_clusters_truth_path)
 
-write("writing properties.yaml ..", stderr())
+obkit::print_message("Writing properties.yaml.")
 yaml::write_yaml(
   list(
     batch_var = args$batch_var,
@@ -366,4 +363,4 @@ yaml::write_yaml(
   ),
   properties_path
 )
-write(sprintf("  wrote: %s", properties_path), stderr())
+obkit::print_message(sprintf("  wrote: %s", properties_path))
