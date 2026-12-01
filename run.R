@@ -16,24 +16,13 @@ suppressPackageStartupMessages({
 
 # arg parsing, using schema
 library(obkit)
-library(argparser)
-SCHEMA_DIR <- "src/common/schema"
 
-p <- arg_parser("DATA module")
-p <- obkit::add_base_args(p)                # --output_dir, --name  ## NOT USED after api 0.8.0
-#p <- add_stage_args(p, "one-data")  # not used for DATA stage
-
-# method params — argparser directly (its add_argument requires `help`):
-p <- add_argument(p, "--dataset_name", type = "character", help = "dataset identifier")
-p <- add_argument(p, "--batch_var", type = "character", help = "batch column name")
-p <- add_argument(p, "--sample_var", type = "character", help = "sample column name")
-p <- add_argument(p, "--labels_var", type = "character", help = "cell type labels column name")
-
-# parse --output, expecting in this stage:
-# --output rawdata_h5ad=FOO --output rawdata_clusters_truth=FOO
-# --output rawdata_clusters_truth_num=FOO --output properties_info=FOO
-args <- obkit::parse_args_outputs(p)        # strips --output id=PATH (api >= 0.8)
-
+ob <- cli_schema("src/common/schema/one-data.json") |>
+  cli_params(dataset_name = "character", batch_var    = "character",
+             sample_var   = "character", labels_var   = "character") |>
+  cli_outputs("rawdata_h5ad", "rawdata_clusters_truth",
+              "rawdata_clusters_truth_num", "properties_info") |>
+  cli_parse()
 
 # logging
 obkit::print_cmdline()
