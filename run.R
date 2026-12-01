@@ -37,7 +37,7 @@ args <- obkit::parse_args_outputs(p)        # strips --output id=PATH (api >= 0.
 
 # logging
 obkit::print_cmdline()
-obkit::print_args()
+obkit::print_args(args)
 
 
 obkit::print_message("Handling null values.")
