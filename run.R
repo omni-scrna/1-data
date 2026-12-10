@@ -12,11 +12,10 @@ suppressPackageStartupMessages({
   library(ExperimentHub)
   library(yaml)
   library(scRNAseq)
+  library(obkit)
 })
 
 # arg parsing
-library(obkit)
-
 ob <- cli_params(dataset_name = "character", batch_var    = "character",
                  sample_var   = "character", labels_var   = "character") |>
   cli_outputs("rawdata_h5ad", "rawdata_clusters_truth",
@@ -25,11 +24,11 @@ ob <- cli_params(dataset_name = "character", batch_var    = "character",
 args <- ob |> cli_parse()
 
 # logging
-obkit::print_cmdline()
-obkit::print_args(args)
+print_cmdline()
+print_args(args)
 
 
-obkit::print_message("Handling null values.")
+print_message("Handling null values.")
 # handle null values
 for (k in c("batch_var", "sample_var", "labels_var")) {
   if (!is.null(args[[k]]) && tolower(args[[k]]) %in% c("none", "null", "")) {
@@ -77,7 +76,7 @@ add_cl_label <- function(sce, dataset_name) {
   sce
 }
 
-obkit::print_message("Loading datasets.")
+print_message("Loading datasets.")
 
 if (args$dataset_name == "sc-mix") {
   # download processed scMixology dataset
@@ -299,7 +298,7 @@ if (args$dataset_name == "sc-mix") {
 }
 
 # add Cell Ontology lables (CL_label colData column) where a mapping exists
-obkit::print_message("Mapping cell types to Cell Ontology.")
+print_message("Mapping cell types to Cell Ontology.")
 sce <- add_cl_label(sce, args$dataset_name)
 
 # validate declared variables exist in colData
@@ -314,7 +313,7 @@ for (var_name in c("batch_var", "sample_var", "labels_var")) {
 
 truth_col <- if (!is.null(args$labels_var)) args$labels_var else "clusters.truth"
 
-obkit::print_message("Filtering NA ground truth.")
+print_message("Filtering NA ground truth.")
 
 # filter cells with no ground-truth label in the chosen truth column
 sce <- sce[, !is.na(colData(sce)[[truth_col]])]
@@ -323,10 +322,10 @@ sce <- sce[, !is.na(colData(sce)[[truth_col]])]
 stopifnot("Dataset contains not integer counts" = all(counts(sce) == round(counts(sce))))
 
 # write outputs
-obkit::print_message("Writing h5ad.")
+print_message("Writing h5ad.")
 write_h5ad(sce, h5ad_path)
 
-obkit::print_message("Writing clusters data.frame.")
+print_message("Writing clusters data.frame.")
 truth_values <- as.character(colData(sce)[[truth_col]])
 cl_values <- colData(sce)$CL_label
 if (is.null(cl_values)) cl_values <- NA_character_
@@ -343,7 +342,7 @@ clusters_truth_num <- length(unique(truth_values))
 write("writing cluster number ..", stderr())
 writeLines(as.character(clusters_truth_num), con = num_clusters_truth_path)
 
-obkit::print_message("Writing properties.yaml.")
+print_message("Writing properties.yaml.")
 yaml::write_yaml(
   list(
     batch_var = args$batch_var,
@@ -352,4 +351,4 @@ yaml::write_yaml(
   ),
   properties_path
 )
-obkit::print_message(sprintf("  wrote: %s", properties_path))
+print_message(sprintf("  wrote: %s", properties_path))
