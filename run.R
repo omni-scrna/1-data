@@ -16,12 +16,11 @@ suppressPackageStartupMessages({
 })
 
 # arg parsing
-ob <- cli_params(dataset_name = "character", batch_var    = "character",
-                 sample_var   = "character", labels_var   = "character") |>
+args <- cli_params(dataset_name = "character", batch_var    = "character",
+                   sample_var   = "character", labels_var   = "character") |>
   cli_outputs("rawdata_h5ad", "rawdata_clusters_truth",
-              "rawdata_clusters_truth_num", "properties_info")
-
-args <- ob |> cli_parse()
+              "rawdata_clusters_truth_num", "properties_info") |>
+  cli_parse()
 
 # logging
 print_cmdline()
