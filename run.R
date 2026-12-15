@@ -59,7 +59,7 @@ make_qc_df <- function(
 add_cl_label <- function(sce, dataset_name) {
   map_path <- file.path("mappings", paste0(dataset_name, "_celltype_to_cl.tsv"))
   if (!file.exists(map_path)) {
-    obkit::print_message(sprintf("No mapping table for %s found - no CL label added", dataset_name))
+    print_message(sprintf("No mapping table for %s found - no CL label added", dataset_name))
     return(sce)
   }
   map <- read.delim(map_path, stringsAsFactors = FALSE)
@@ -214,7 +214,7 @@ if (args$dataset_name == "sc-mix") {
     #rownames(muraro),
     rownames(segerstolpe)
   ))
-  obkit::print_message(sprintf("common_genes: %d\n", length(common_genes)))
+  print_message(sprintf("common_genes: %d", length(common_genes)))
   if (length(common_genes) == 0) stop("No common genes — check gene ID formats")
 
   sce <- cbind(
@@ -338,7 +338,7 @@ write.table(
   sep = "\t", quote = FALSE, row.names = FALSE, na = ""
 )
 clusters_truth_num <- length(unique(truth_values))
-obkit::print_message("writing cluster number ..")
+print_message("writing cluster number ..")
 writeLines(as.character(clusters_truth_num), con = num_clusters_truth_path)
 
 print_message("Writing properties.yaml.")
