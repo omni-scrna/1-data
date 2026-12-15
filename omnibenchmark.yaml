@@ -1,11 +1,6 @@
 entrypoints:
   default: run.R
 
-templates:
-  repo: https://github.com/omni-scrna/boilerplate
-  ref: api-0.8.0
-  lang: r
-
 benchmarks:
   - name: split-stages
     repo: https://github.com/omni-scrna/split-stages-plan
